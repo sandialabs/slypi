@@ -996,7 +996,7 @@ def compute_PCA (var_data, arguments, log):
 
 # write data to given output directory
 def write_dac_gen(meta_col_names, meta_rows, meta_var_names, meta_vars, 
-            time_steps, var_data, var_dist, arguments):
+            time_steps, var_data, var_dist, arguments, log):
 
     # create output directory if it doesn't already exist
     if os.path.exists(arguments.output_zip_file):
@@ -1049,13 +1049,13 @@ def mat2str (mat):
         for j in range(len(mat))])
 
 # check arguments and create model
-def create_model(arguments, log):
+def create_model(arguments):
 
     # check that we have tdms support
     if not nptdms:
         raise ImportError("The tdms module has not been installed, use " + 
                          "pip install slypi[tdms].")
-            
+        
     # if you have --highlight-shot-numbers, you also have to have --use-shot-numbers
     if arguments.highlight_shot_numbers:
         if not arguments.use_shot_numbers:
@@ -1080,6 +1080,9 @@ def create_model(arguments, log):
         if not arguments.input_tdms_zip[0].endswith(".zip"):
             raise TDMSUploadError ('--input-tdms-zip used without .zip file.')
     
+    # set up logging, always to screen, to file if requested
+    log = tdms_util.setup_logging(arguments.log_file)
+
     # organize tdms files
     metadata, common_tdms_types = catalog_tdms_files(arguments, log)
 
@@ -1115,11 +1118,11 @@ def create_model(arguments, log):
     # save files, use nans in plot if requested
     if arguments.plot_last_value:
         write_dac_gen(meta_col_names, meta_rows, meta_var_names, meta_vars, 
-                    time_steps, var_data, var_dist, arguments)
+                    time_steps, var_data, var_dist, arguments, log)
 
     else:
         write_dac_gen(meta_col_names, meta_rows, meta_var_names, meta_vars, 
-                    time_steps, var_data_nan, var_dist, arguments)
+                    time_steps, var_data_nan, var_dist, arguments, log)
 
     # add output file for dac_gen script
     dac_gen_args = Namespace(**vars(arguments), **{'dac_gen_zip': arguments.output_zip_file})
@@ -1139,10 +1142,6 @@ def create_model(arguments, log):
     if arguments.clean_up_output:
         os.remove(arguments.output_zip_file)
         log('Deleted file "' + arguments.output_zip_file + '".')
-
-# logging is just printing to the screen
-def log (msg):
-    print(msg)
 
 # set up argument parser
 def parser ():
@@ -1195,6 +1194,13 @@ def parser ():
     parser.add_argument("--do-not-upload", action="store_true",
         help="Do not upload to slycat server.")
 
+    # optional flag to log results to file
+    parser.add_argument('--log-file', default=None,
+        help="Optional file to log results of TDMS uploads.  Note that if a model " +
+             "fails to upload, the script will not terminate, but will carry on " + 
+             "trying to upload the remaining data.  Log file will be overwritten " +
+             "if it already exists.")
+    
     # model and project names/descriptions
     parser.add_argument("--marking", default="cui", 
         help="Marking type.  Default: %(default)s")
@@ -1288,7 +1294,7 @@ def main():
     arguments = run_chart_parser.parse_args()
 
     # check arguments and create model
-    create_model(arguments, log)
+    create_model(arguments)
 
 # command line version to load a single DAC model
 if __name__ == "__main__":

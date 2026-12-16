@@ -107,7 +107,7 @@ def is_int(s):
 # create TDMS model, show progress by default, arguments 
 # include the command line connection parameters
 # and project/model information
-def upload_model (arguments, parser, parms, file_list, progress=True):
+def upload_model (arguments, parser, parms, file_list, log, progress=True):
 
     # setup a connection to the Slycat Web Server.
     connection = slypi.connect(arguments)
@@ -167,12 +167,15 @@ def upload_model (arguments, parser, parms, file_list, progress=True):
     return mid
 
 # check arguments and create model
-def create_model (arguments, log):
+def create_model (arguments):
     
     # can't have both overvoltage and sprytron
     if arguments.overvoltage and arguments.sprytron:
         raise TDMSUploadError("Can't use both overvoltage and sprytron options " +
               "together. Please select one or the other and try again.")
+
+    # set up logging, always to screen, to file if requested
+    log = tdms_util.setup_logging(arguments.log_file)
 
     # check file name extensions
     file_list = arguments.files
@@ -268,7 +271,8 @@ def create_model (arguments, log):
     log("Infer time units: %s" % parser_parms[8])
     
     # upload model file(s)
-    mid = upload_model (arguments, dac_parser, parser_parms, file_list, progress=True)
+    mid = upload_model (arguments, dac_parser, parser_parms, 
+                        file_list, log, progress=True)
 
     # supply the user with a direct link to the new model.
     host = arguments.host
@@ -276,10 +280,6 @@ def create_model (arguments, log):
         host = host + ":" + arguments.port
     log("Your new model is located at %s/models/%s" % (host, mid))
     log('***** DAC Model Successfully Created *****')
-
-# logging is just printing to the screen
-def log (msg):
-    print(msg)
 
 # set up argument parser
 def parser ():
@@ -295,6 +295,13 @@ def parser ():
              'file names include spaces, use quotes, ' +
              'e.g. "file name with spaces.tdms".')
 
+    # optional flag to log results to file
+    parser.add_argument('--log-file', default=None,
+        help="Optional file to log results of TDMS uploads.  Note that if a model " +
+             "fails to upload, the script will not terminate, but will carry on " + 
+             "trying to upload the remaining data.  Log file will be overwritten " +
+             "if it already exists.")
+    
     # model and project names/descriptions
     parser.add_argument("--marking", default="cui", 
         help="Marking type.  Default: %(default)s")
@@ -322,7 +329,7 @@ def main():
     arguments = tdms_parser.parse_args()
 
     # check arguments and create model
-    create_model(arguments, log)
+    create_model(arguments)
 
 # command line version to load a single DAC model
 if __name__ == "__main__":

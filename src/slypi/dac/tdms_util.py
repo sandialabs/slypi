@@ -13,6 +13,9 @@ import os
 import fnmatch
 import zipfile
 
+# logger
+import logging
+
 # arrays
 import numpy as np
 
@@ -147,6 +150,35 @@ def check_parms (arguments, parms):
         parms[3] = arguments.num_PCA_comps
 
     return parms, "\n".join(check_parser_msg)
+
+# sets up logging to screen or file, depending on user input
+def setup_logging(log_file=None):
+
+    # set up log file, or print to screen (default)
+    if log_file:
+
+        log = logging.getLogger()
+        log.setLevel(logging.INFO)
+
+        # set up log file
+        log.addHandler(logging.FileHandler(log_file))
+
+        # restart log, in case log file already exists
+        with open(log_file, 'w'):
+            pass
+
+        # log to file and screen
+        def logger(msg):
+            log.log(logging.INFO, msg)
+            print(msg)
+
+    else:
+
+        # log to screen only
+        def logger(msg):
+            print(msg)
+
+    return logger
 
 # parse test data subdirectory
 def parse_run_chart (run_chart):
@@ -554,12 +586,19 @@ def catalog_tdms_files (arguments, log):
     metadata = []
     for subdir in batch_subdirs:
 
+        # check if subdir is an actual directory
+        subdir_path = os.path.join(root_dir, subdir)
+        if not os.path.isdir(subdir_path):
+            log('Skipping "' + subdir_path + '" because it\'s not a directory.')
+            continue
+
         # look for test data directory
         test_data_dir = os.path.join(root_dir, subdir, 'Test Data')
 
         # skip if run_chart_dir is not an actual directory
         if not os.path.isdir(test_data_dir):
-            log('Skipping "' + test_data_dir + '" because it''s not a directory.')
+            log('Skipping "' + subdir_path + 
+                '" because it doesn\'t contain "Test Data" subdirectory.')
             continue
 
         # each of the subdirectories of run_chart_dir will be a row in the 

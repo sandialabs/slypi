@@ -17,40 +17,8 @@ from slypi.dac.tdms_util import TDMSUploadError
 # dac tdms upload
 import slypi.dac.tdms as tdms
 
-# logger
-import logging
-
 # file manipulation
 import os
-
-# sets up logging to screen or file, depending on user input
-def setup_logging(log_file=None):
-
-    # set up log file, or print to screen (default)
-    if log_file:
-
-        log = logging.getLogger()
-        log.setLevel(logging.INFO)
-
-        # set up log file
-        log.addHandler(logging.FileHandler(log_file))
-
-        # restart log, in case log file already exists
-        with open(log_file, 'w'):
-            pass
-
-        # log to file and screen
-        def logger(msg):
-            log.log(logging.INFO, msg)
-            print(msg)
-
-    else:
-
-        # log to screen only
-        def logger(msg):
-            print(msg)
-
-    return logger
 
 # find batches
 def catalog_batches(arguments, log):
@@ -106,7 +74,7 @@ def create_models(arguments):
               "together. Please select one or the other and try again.")
 
     # set up logging, always to screen, to file if requested
-    log = setup_logging(arguments.log_file)
+    log = tdms_util.setup_logging(arguments.log_file)
 
     # organize tdms files
     metadata, part_number, lot_number, batches, batch_data = \
@@ -115,7 +83,6 @@ def create_models(arguments):
     # alter agruments for dac tdms
     del arguments.input_tdms_batches
     del arguments.input_tdms_glob
-    del arguments.log_file
 
     for i in range(len(batches)):
 
@@ -152,7 +119,7 @@ def create_models(arguments):
         arguments.model_name = str(part_number) + '_' + str(lot_number) + '_' + batches[i]
 
         # run dac
-        tdms.create_model(arguments, log)
+        tdms.create_model(arguments)
 
 # set up argument parser
 def parser ():
@@ -182,7 +149,7 @@ def parser ():
     parser.add_argument('--log-file', default=None,
         help="Optional file to log results of TDMS uploads.  Note that if a model " +
              "fails to upload, the script will not terminate, but will carry on " + 
-             "trying to upload the remaaining data.  Log file will be overwritten " +
+             "trying to upload the remaining data.  Log file will be overwritten " +
              "if it already exists.")
     
     # model and project names/descriptions
